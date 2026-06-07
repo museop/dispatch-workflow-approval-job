@@ -1,0 +1,62 @@
+name: Test Environment Approval
+
+on:
+  workflow_dispatch:
+    inputs:
+      change_id:
+        description: "Change request ID to apply"
+        required: true
+        type: string
+      dry_run:
+        description: "Run as dry-run"
+        required: true
+        default: true
+        type: boolean
+
+permissions:
+  contents: read
+
+jobs:
+  before-approval:
+    name: Before approval
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Print request info
+        run: |
+          echo "Workflow dispatched"
+          echo "change_id=${{ inputs.change_id }}"
+          echo "dry_run=${{ inputs.dry_run }}"
+          echo "actor=${{ github.actor }}"
+          echo "run_id=${{ github.run_id }}"
+
+  apply-production:
+    name: Apply production change
+    runs-on: ubuntu-latest
+
+    # 핵심: 이 job이 production Environment approval에 걸림
+    environment: production
+
+    needs:
+      - before-approval
+
+    steps:
+      - name: Start after approval
+        run: |
+          echo "This step runs only after production environment approval."
+          echo "Approved production job is now running."
+
+      - name: Simulate Admin API call
+        run: |
+          echo "Calling Admin API..."
+          echo "POST /admin/change-requests/${{ inputs.change_id }}/apply"
+          echo "dry_run=${{ inputs.dry_run }}"
+          echo "source=github_actions"
+          echo "repository=${{ github.repository }}"
+          echo "workflow=${{ github.workflow }}"
+          echo "run_id=${{ github.run_id }}"
+          echo "actor=${{ github.actor }}"
+
+      - name: Done
+        run: |
+          echo "Production operation simulation completed."
